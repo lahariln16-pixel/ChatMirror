@@ -1672,34 +1672,32 @@ function getMessageText(message) {
 
 function attachmentDownloadUrl(attachment) {
 
-  // Google provides a user-facing download URL on each attachment.
-  // Prefer it for opening files in the browser; the media API resource
-  // name is intended for Chat API clients and can be rejected when the
-  // attachment metadata is incomplete or unavailable.
-  if (attachment?.downloadUri) {
-    return attachment.downloadUri;
-  }
-
+  // Prefer our same-origin authenticated proxy. Google Chat downloadUri
+  // and thumbnailUri may require Google credentials that the img element
+  // does not have.
   const resourceName =
     attachment?.attachmentDataRef?.resourceName ||
     attachment?.name;
 
-  if (!resourceName) {
-    return null;
+  if (resourceName) {
+    const params =
+      new URLSearchParams({
+        resourceName,
+        filename:
+          attachment.contentName ||
+          'attachment',
+        contentType:
+          attachment.contentType ||
+          'application/octet-stream'
+      });
+
+    return `/api/attachments/download?${params.toString()}`;
   }
 
-  const params =
-    new URLSearchParams({
-      resourceName,
-      filename:
-        attachment.contentName ||
-        'attachment',
-      contentType:
-        attachment.contentType ||
-        'application/octet-stream'
-    });
-
-  return `/api/attachments/download?${params.toString()}`;
+  // Fall back to Google's URL only when there is no proxyable resource.
+  return attachment?.downloadUri ||
+    attachment?.thumbnailUri ||
+    null;
 }
 
 
@@ -1790,8 +1788,9 @@ function renderAttachments(container, message) {
       'attachment-card';
 
     const imageSource =
+      downloadUrl ||
       attachment.thumbnailUri ||
-      downloadUrl;
+      attachment.downloadUri;
 
     const imageName =
       /\\.(png|jpe?g|gif|webp|bmp|avif|heic)$/i.test(name);
