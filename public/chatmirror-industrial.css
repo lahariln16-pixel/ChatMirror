@@ -300,3 +300,46 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
   height: 100%;
   object-fit: cover;
 }
+
+
+/* Conversation nickname and selected-chat unread indicator */
+.chat-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.chat-title-row .chat-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-header-unread {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 6px;
+  background: var(--cm-yellow);
+  color: #101108;
+  font: 700 10px var(--cm-mono);
+  border: 1px solid var(--cm-yellow);
+}
+.chat-header-unread.hidden { display: none; }
+.nickname-button {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--cm-yellow);
+  background: #171a12;
+  border: 1px solid var(--cm-line);
+  border-radius: 0;
+  font: 700 16px var(--cm-mono);
+}
+.nickname-button:hover {
+  border-color: var(--cm-yellow);
+  background: #252817;
+}
