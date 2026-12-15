@@ -368,6 +368,92 @@ let hasMoreSpaces = false;
 
 const UNREAD_STORAGE_KEY =
   'chatmirror_unread_counts';
+const NICKNAME_STORAGE_KEY = 'chatmirror_space_nicknames';
+let spaceNicknames = {};
+try {
+  const savedNicknames = JSON.parse(localStorage.getItem(NICKNAME_STORAGE_KEY) || '{}');
+  if (savedNicknames && typeof savedNicknames === 'object' && !Array.isArray(savedNicknames)) {
+    spaceNicknames = savedNicknames;
+  }
+} catch (error) {
+  console.warn('Could not load conversation nicknames:', error);
+}
+
+function saveSpaceNicknames() {
+  try {
+    localStorage.setItem(NICKNAME_STORAGE_KEY, JSON.stringify(spaceNicknames));
+  } catch (error) {
+    console.warn('Could not save conversation nicknames:', error);
+  }
+}
+
+function getSpaceNickname(space) {
+  return space?.name ? String(spaceNicknames[space.name] || '').trim() : '';
+}
+
+function editSelectedSpaceNickname() {
+  if (!selectedSpace) return;
+  const current = getSpaceNickname(selectedSpace);
+  const nickname = window.prompt(
+    'Set a custom nickname for this conversation. Leave empty to use the original name.',
+    current || getSpaceTitleWithoutNickname(selectedSpace)
+  );
+  if (nickname === null) return;
+  const clean = nickname.trim().slice(0, 64);
+  if (clean) spaceNicknames[selectedSpace.name] = clean;
+  else delete spaceNicknames[selectedSpace.name];
+  saveSpaceNicknames();
+  renderSpaces();
+  updateChatHeader();
+}
+
+function getSpaceTitleWithoutNickname(space) {
+  if (space?.displayName) return space.displayName;
+  if (space?.name) return space.name.split('/').pop();
+  return 'Conversation';
+}
+
+function updateChatHeader() {
+  if (!selectedSpace) {
+    chatTitle.textContent = 'Select a conversation';
+    chatUnreadBadge?.classList.add('hidden');
+    return;
+  }
+  chatTitle.textContent = getSpaceTitle(selectedSpace);
+  const count = getUnreadCount(selectedSpace.name);
+  if (chatUnreadBadge) {
+    chatUnreadBadge.textContent = count > 99 ? '99+' : String(count);
+    chatUnreadBadge.classList.toggle('hidden', count < 1);
+  }
+  if (nicknameButton) {
+    nicknameButton.title = getSpaceNickname(selectedSpace)
+      ? 'Edit conversation nickname'
+      : 'Set conversation nickname';
+    nicknameButton.setAttribute('aria-label', nicknameButton.title);
+  }
+}
+
+const chatTitleRow = document.querySelector('.chat-title-row');
+let chatUnreadBadge = document.getElementById('chatUnreadBadge');
+let nicknameButton = document.getElementById('nicknameButton');
+if (chatTitleRow && !chatUnreadBadge) {
+  chatUnreadBadge = document.createElement('span');
+  chatUnreadBadge.id = 'chatUnreadBadge';
+  chatUnreadBadge.className = 'chat-header-unread hidden';
+  chatUnreadBadge.setAttribute('aria-label', 'Unread messages');
+  chatTitleRow.appendChild(chatUnreadBadge);
+}
+if (chatTitleRow && !nicknameButton) {
+  nicknameButton = document.createElement('button');
+  nicknameButton.id = 'nicknameButton';
+  nicknameButton.type = 'button';
+  nicknameButton.className = 'nickname-button';
+  nicknameButton.textContent = '✎';
+  nicknameButton.title = 'Set conversation nickname';
+  nicknameButton.setAttribute('aria-label', 'Set conversation nickname');
+  nicknameButton.addEventListener('click', editSelectedSpaceNickname);
+  chatTitleRow.appendChild(nicknameButton);
+}
 
 let unreadCounts = {};
 
@@ -1133,17 +1219,9 @@ function updateLoadMoreSpacesButton() {
 
 function getSpaceTitle(space) {
 
-  if (space.displayName) {
-    return space.displayName;
-  }
-
-  if (space.name) {
-    return space.name
-      .split('/')
-      .pop();
-  }
-
-  return 'Conversation';
+  const nickname = getSpaceNickname(space);
+  if (nickname) return nickname;
+  return getSpaceTitleWithoutNickname(space);
 }
 
 
@@ -1327,8 +1405,7 @@ async function selectSpace(space) {
 
   renderSpaces();
 
-  chatTitle.textContent =
-    getSpaceTitle(space);
+  updateChatHeader();
 
   messageInput.disabled =
     false;
