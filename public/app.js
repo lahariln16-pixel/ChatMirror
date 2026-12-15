@@ -2921,7 +2921,7 @@ async function sendMessage() {
 
       response =
         await fetch(
-          `/api/spaces/${encodeURIComponent(space.name)}/messages`,
+          `/api/spaces/${encodeURIComponent(selectedSpace.name)}/messages`,
           {
             method: 'POST',
             credentials: 'same-origin',
