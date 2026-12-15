@@ -1402,9 +1402,31 @@ server.on('request', async (req, res) => {
             filename,
             contentType
         ) {
+            // The attachment resource (spaces/.../messages/.../attachments/...)
+            // is not the media resource. Resolve it to attachmentDataRef.resourceName
+            // before calling media.download.
+            let mediaResourceName = String(resourceName || '').trim();
+            if (/^spaces\/[^/]+\/messages\/[^/]+\/attachments\/[^/]+$/.test(mediaResourceName)) {
+                const metadata = await chat.spaces.messages.attachments.get({
+                    name: mediaResourceName
+                });
+                mediaResourceName = metadata.data?.attachmentDataRef?.resourceName || '';
+                if (!mediaResourceName) {
+                    throw new Error(
+                        metadata.data?.driveDataRef
+                            ? 'This attachment is a Google Drive file and must be opened through Drive.'
+                            : 'Google Chat did not provide a downloadable attachment data reference.'
+                    );
+                }
+            }
+
+            if (!/^spaces\/[^/]+\/attachments\/[^/]+$/.test(mediaResourceName)) {
+                throw new Error('Invalid attachment resource name. Expected a Google Chat media resource from attachmentDataRef.resourceName.');
+            }
+
             const response = await chat.media.download(
                 {
-                    resourceName,
+                    resourceName: mediaResourceName,
                     alt: 'media'
                 },
                 {
@@ -1650,7 +1672,8 @@ server.on('request', async (req, res) => {
             url.pathname === '/api/attachments/download'
         ) {
             const resourceName =
-                url.searchParams.get('resourceName');
+                url.searchParams.get('resourceName') ||
+                url.searchParams.get('attachmentName');
 
             const filename =
                 url.searchParams.get('filename') ||
