@@ -1023,7 +1023,7 @@ async function loadSpaces() {
 
     const response =
       await fetch(
-        '/api/chat/spaces',
+        '/api/spaces',
         {
           credentials: 'same-origin',
           cache: 'no-store'
@@ -1047,7 +1047,7 @@ async function loadSpaces() {
     spaces =
       data.spaces || [];
 
-    await enrichDirectMessageSpaces(spaces);
+    // Direct-message names and avatars are enriched by the server.
 
     spacesNextPageToken =
       data.nextPageToken || null;
@@ -1090,7 +1090,7 @@ async function loadMoreSpaces() {
 
     const response =
       await fetch(
-        `/api/chat/spaces?pageToken=${pageToken}`,
+        `/api/spaces?pageToken=${pageToken}`,
         {
           credentials: 'same-origin',
           cache: 'no-store'
@@ -1116,7 +1116,7 @@ async function loadMoreSpaces() {
     const newSpaces =
       data.spaces || [];
 
-    await enrichDirectMessageSpaces(newSpaces);
+    // Direct-message names and avatars are enriched by the server.
 
     /*
      * Avoid duplicates in case an already-loaded
@@ -1436,7 +1436,7 @@ async function selectSpace(space) {
 
     const response =
       await fetch(
-        `/api/chat/spaces/${encoded}/messages`,
+        `/api/spaces/${encodeURIComponent(space.name)}/messages`,
         {
           credentials: 'same-origin',
           cache: 'no-store'
@@ -1511,7 +1511,7 @@ async function refreshSelectedSpaceMessages() {
 
   try {
     const response = await fetch(
-      `/api/chat/spaces/${encoded}/messages`,
+      `/api/spaces/${encodeURIComponent(space.name)}/messages`,
       {
         credentials: 'same-origin',
         cache: 'no-store'
@@ -1929,7 +1929,7 @@ async function loadOlderMessages() {
 
     const response =
       await fetch(
-        `/api/chat/spaces/${encoded}/messages?pageToken=${pageToken}`,
+        `/api/spaces/${encodeURIComponent(selectedSpace.name)}/messages?pageToken=${pageToken}`,
         {
           credentials: 'same-origin',
           cache: 'no-store'
@@ -2921,7 +2921,7 @@ async function sendMessage() {
 
       response =
         await fetch(
-          `/api/chat/spaces/${encoded}/messages`,
+          `/api/spaces/${encodeURIComponent(space.name)}/messages`,
           {
             method: 'POST',
             credentials: 'same-origin',
