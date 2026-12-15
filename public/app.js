@@ -1744,10 +1744,20 @@ function renderAttachments(container, message) {
     card.className =
       'attachment-card';
 
-    if (
-      contentType.startsWith('image/') &&
-      downloadUrl
-    ) {
+    const imageSource =
+      attachment.thumbnailUri ||
+      downloadUrl;
+
+    const imageName =
+      /\\.(png|jpe?g|gif|webp|bmp|avif|heic)$/i.test(name);
+
+    const isImage =
+      contentType.startsWith('image/') ||
+      Boolean(attachment.thumbnailUri) ||
+      Boolean(attachment.downloadUri && imageName) ||
+      imageName;
+
+    if (isImage && imageSource) {
 
       const image =
         document.createElement('img');
@@ -1755,16 +1765,19 @@ function renderAttachments(container, message) {
       image.className =
         'attachment-image';
 
-      // thumbnailUri is Google's intended human-facing preview URL.
-      // Fall back to the download URL when no thumbnail is supplied.
+      // Render image attachments inline. Some Chat responses omit
+      // contentType, so also recognize image URLs and filename extensions.
       image.src =
-        attachment.thumbnailUri || downloadUrl;
+        imageSource;
 
       image.alt =
         name;
 
       image.loading =
         'lazy';
+
+      image.decoding =
+        'async';
 
       image.onerror =
         () => {
@@ -1774,7 +1787,27 @@ function renderAttachments(container, message) {
           );
         };
 
-      card.appendChild(image);
+      if (downloadUrl) {
+        const previewLink =
+          document.createElement('a');
+
+        previewLink.className =
+          'attachment-preview-link';
+
+        previewLink.href =
+          downloadUrl;
+
+        previewLink.target =
+          '_blank';
+
+        previewLink.rel =
+          'noopener';
+
+        previewLink.appendChild(image);
+        card.appendChild(previewLink);
+      } else {
+        card.appendChild(image);
+      }
     }
 
     const info =
