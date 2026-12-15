@@ -3049,6 +3049,36 @@ if (
   );
 }
 
+// Allow screenshots and copied images to be pasted directly into the composer.
+if (messageInput) {
+  messageInput.addEventListener('paste', event => {
+    const clipboardItems = Array.from(event.clipboardData?.items || []);
+    const imageItem = clipboardItems.find(item =>
+      item.kind === 'file' && item.type.startsWith('image/')
+    );
+
+    if (!imageItem) return;
+
+    const imageFile = imageItem.getAsFile();
+    if (!imageFile) return;
+
+    event.preventDefault();
+
+    const extension = (imageFile.type.split('/')[1] || 'png').replace('jpeg', 'jpg');
+    const pastedFile = new File(
+      [imageFile],
+      `pasted-image-${new Date().toISOString().replace(/[:.]/g, '-') }.${extension}`,
+      { type: imageFile.type, lastModified: Date.now() }
+    );
+
+    const transfer = new DataTransfer();
+    transfer.items.add(pastedFile);
+    fileInput.files = transfer.files;
+    updateAttachmentLabel();
+    messageInput.focus();
+  });
+}
+
 
 sendButton.addEventListener(
   'click',
