@@ -217,7 +217,10 @@ const proxyRoute = `      if (method === "GET" && url.pathname === "/api/proxy/a
 if (!workerCode.includes(proxyRouteMarker)) {
   throw new Error("Could not find the expected attachment route in the deployed Worker; refusing to deploy.");
 }
-const patchedWorkerCode = workerCode.replace(proxyRouteMarker, proxyRoute + proxyRouteMarker);
+const proxyRouteAlreadyInstalled = workerCode.includes('url.pathname === "/api/proxy/attachment"');
+const patchedWorkerCode = proxyRouteAlreadyInstalled
+  ? workerCode
+  : workerCode.replace(proxyRouteMarker, proxyRoute + proxyRouteMarker);
 
 
 const metadata = {
