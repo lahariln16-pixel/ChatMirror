@@ -171,7 +171,7 @@ const proxyRoute = `      if (method === "GET" && url.pathname === "/api/proxy/a
           if (messageAttachmentPattern.test(attachmentName)) {
             const encodedAttachment = attachmentName.split("/").map(encodeURIComponent).join("/");
             const metadataResponse = await fetch("https://chat.googleapis.com/v1/" + encodedAttachment, {
-              headers: { Authorization: `Bearer ${accessToken}` }
+              headers: { Authorization: "Bearer " + accessToken }
             });
             const metadata = await metadataResponse.json().catch(() => ({}));
             if (!metadataResponse.ok) {
@@ -199,7 +199,7 @@ const proxyRoute = `      if (method === "GET" && url.pathname === "/api/proxy/a
           }
           const responseHeaders = new Headers({
             "Content-Type": mediaResponse.headers.get("Content-Type") || requestedType,
-            "Content-Disposition": `inline; filename="${filename}"`,
+            "Content-Disposition": "inline; filename=\"" + filename + "\"",
             "Cache-Control": "private, no-store",
             "X-Content-Type-Options": "nosniff"
           });
