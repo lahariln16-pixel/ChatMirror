@@ -1672,6 +1672,14 @@ function getMessageText(message) {
 
 function attachmentDownloadUrl(attachment) {
 
+  // Google provides a user-facing download URL on each attachment.
+  // Prefer it for opening files in the browser; the media API resource
+  // name is intended for Chat API clients and can be rejected when the
+  // attachment metadata is incomplete or unavailable.
+  if (attachment?.downloadUri) {
+    return attachment.downloadUri;
+  }
+
   const resourceName =
     attachment?.attachmentDataRef?.resourceName ||
     attachment?.name;
@@ -1747,8 +1755,10 @@ function renderAttachments(container, message) {
       image.className =
         'attachment-image';
 
+      // thumbnailUri is Google's intended human-facing preview URL.
+      // Fall back to the download URL when no thumbnail is supplied.
       image.src =
-        downloadUrl;
+        attachment.thumbnailUri || downloadUrl;
 
       image.alt =
         name;
