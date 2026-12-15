@@ -1703,6 +1703,51 @@ function attachmentDownloadUrl(attachment) {
 }
 
 
+let imageLightbox = null;
+
+function openImageLightbox(src, alt = 'Image preview') {
+  if (!src) return;
+  if (!imageLightbox) {
+    imageLightbox = document.createElement('div');
+    imageLightbox.className = 'image-lightbox';
+    imageLightbox.setAttribute('role', 'dialog');
+    imageLightbox.setAttribute('aria-modal', 'true');
+    imageLightbox.setAttribute('aria-label', 'Image preview');
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'image-lightbox-close';
+    close.setAttribute('aria-label', 'Close image preview');
+    close.textContent = '×';
+    const image = document.createElement('img');
+    image.className = 'image-lightbox-content';
+    imageLightbox.append(close, image);
+    imageLightbox.addEventListener('click', event => {
+      if (event.target === imageLightbox || event.target === close) {
+        imageLightbox.classList.remove('open');
+        document.body.classList.remove('image-lightbox-open');
+      }
+    });
+    close.addEventListener('click', () => {
+      imageLightbox.classList.remove('open');
+      document.body.classList.remove('image-lightbox-open');
+    });
+    document.body.appendChild(imageLightbox);
+  }
+  const preview = imageLightbox.querySelector('img');
+  preview.src = src;
+  preview.alt = alt;
+  imageLightbox.classList.add('open');
+  document.body.classList.add('image-lightbox-open');
+}
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && imageLightbox && imageLightbox.classList.contains('open')) {
+    imageLightbox.classList.remove('open');
+    document.body.classList.remove('image-lightbox-open');
+  }
+});
+
+
 function renderAttachments(container, message) {
 
   if (
@@ -1787,27 +1832,21 @@ function renderAttachments(container, message) {
           );
         };
 
-      if (downloadUrl) {
-        const previewLink =
-          document.createElement('a');
+      const previewButton =
+        document.createElement('button');
 
-        previewLink.className =
-          'attachment-preview-link';
-
-        previewLink.href =
-          downloadUrl;
-
-        previewLink.target =
-          '_blank';
-
-        previewLink.rel =
-          'noopener';
-
-        previewLink.appendChild(image);
-        card.appendChild(previewLink);
-      } else {
-        card.appendChild(image);
-      }
+      previewButton.type = 'button';
+      previewButton.className = 'attachment-preview-button';
+      previewButton.setAttribute('aria-label', 'Expand image: ' + name);
+      previewButton.addEventListener('click', () => {
+        openImageLightbox(
+          downloadUrl || attachment.downloadUri || imageSource,
+          name
+        );
+      });
+      previewButton.appendChild(image);
+      card.classList.add('attachment-card-image');
+      card.appendChild(previewButton);
     }
 
     const info =
