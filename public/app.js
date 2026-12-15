@@ -1672,32 +1672,44 @@ function getMessageText(message) {
 
 function attachmentDownloadUrl(attachment) {
 
-  // Prefer our same-origin authenticated proxy. Google Chat downloadUri
-  // and thumbnailUri may require Google credentials that the img element
-  // does not have.
-  const resourceName =
-    attachment?.attachmentDataRef?.resourceName ||
-    attachment?.name;
+  // Google Chat's attachment.name is the full message attachment path:
+  // spaces/{space}/messages/{message}/attachments/{attachment}.
+  // The media API instead requires:
+  // spaces/{space}/attachments/{attachment}.
+  const candidates = [
+    attachment?.attachmentDataRef?.resourceName,
+    attachment?.name
+  ].filter(value => typeof value === 'string' && value);
 
+  let resourceName = null;
+  for (const candidate of candidates) {
+    if (/^spaces\/[A-Za-z0-9_-]+\/attachments\/[A-Za-z0-9_-]+$/.test(candidate)) {
+      resourceName = candidate;
+      break;
+    }
+
+    const messageAttachment = candidate.match(
+      /^spaces\/([A-Za-z0-9_-]+)\/messages\/[A-Za-z0-9_-]+\/attachments\/([A-Za-z0-9_-]+)$/
+    );
+    if (messageAttachment) {
+      resourceName = `spaces/${messageAttachment[1]}/attachments/${messageAttachment[2]}`;
+      break;
+    }
+  }
+
+  // Prefer the authenticated same-origin proxy with the exact media API
+  // resource path. Google downloadUri/thumbnailUri may require credentials.
   if (resourceName) {
-    const params =
-      new URLSearchParams({
-        resourceName,
-        filename:
-          attachment.contentName ||
-          'attachment',
-        contentType:
-          attachment.contentType ||
-          'application/octet-stream'
-      });
-
+    const params = new URLSearchParams({
+      resourceName,
+      filename: attachment.contentName || 'attachment',
+      contentType: attachment.contentType || 'application/octet-stream'
+    });
     return `/api/attachments/download?${params.toString()}`;
   }
 
-  // Fall back to Google's URL only when there is no proxyable resource.
-  return attachment?.downloadUri ||
-    attachment?.thumbnailUri ||
-    null;
+  // Preserve Google's direct URL as a fallback for unusual attachment shapes.
+  return attachment?.downloadUri || attachment?.thumbnailUri || null;
 }
 
 
