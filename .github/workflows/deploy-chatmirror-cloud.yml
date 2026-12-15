@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "public/**"
+      - "scripts/deploy-chatmirror-cloud.mjs"
+      - ".github/workflows/deploy-chatmirror-cloud.yml"
   workflow_dispatch:
 
 permissions:

@@ -1671,47 +1671,26 @@ function getMessageText(message) {
 
 
 function attachmentDownloadUrl(attachment) {
-
-  // Google Chat's attachment.name is the full message attachment path:
-  // spaces/{space}/messages/{message}/attachments/{attachment}.
-  // The media API instead requires:
-  // spaces/{space}/attachments/{attachment}.
+  // Keep the original Google Chat attachment name intact. The proxy resolves
+  // message attachment metadata server-side before requesting media bytes.
   const candidates = [
-    attachment?.attachmentDataRef?.resourceName,
-    attachment?.name
+    attachment?.name,
+    attachment?.attachmentDataRef?.resourceName
   ].filter(value => typeof value === 'string' && value);
 
-  let resourceName = null;
-  for (const candidate of candidates) {
-    if (/^spaces\/[A-Za-z0-9_-]+\/attachments\/[A-Za-z0-9_-]+$/.test(candidate)) {
-      resourceName = candidate;
-      break;
-    }
+  const attachmentName = candidates.find(value =>
+    /^spaces\/[A-Za-z0-9_-]+\/(?:messages\/[A-Za-z0-9_-]+\/)?attachments\/[A-Za-z0-9_-]+$/.test(value)
+  );
 
-    const messageAttachment = candidate.match(
-      /^spaces\/([A-Za-z0-9_-]+)\/messages\/[A-Za-z0-9_-]+\/attachments\/([A-Za-z0-9_-]+)$/
-    );
-    if (messageAttachment) {
-      resourceName = `spaces/${messageAttachment[1]}/attachments/${messageAttachment[2]}`;
-      break;
-    }
-  }
+  if (!attachmentName) return null;
 
-  // Prefer the authenticated same-origin proxy with the exact media API
-  // resource path. Google downloadUri/thumbnailUri may require credentials.
-  if (resourceName) {
-    const params = new URLSearchParams({
-      resourceName,
-      filename: attachment.contentName || 'attachment',
-      contentType: attachment.contentType || 'application/octet-stream'
-    });
-    return `/api/attachments/download?${params.toString()}`;
-  }
-
-  // Preserve Google's direct URL as a fallback for unusual attachment shapes.
-  return attachment?.downloadUri || attachment?.thumbnailUri || null;
+  const params = new URLSearchParams({
+    attachmentName,
+    filename: attachment.contentName || 'attachment',
+    contentType: attachment.contentType || 'application/octet-stream'
+  });
+  return `/api/proxy/attachment?${params.toString()}`;
 }
-
 
 let imageLightbox = null;
 
