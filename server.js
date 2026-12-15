@@ -1420,8 +1420,11 @@ server.on('request', async (req, res) => {
                 }
             }
 
-            if (!/^spaces\/[^/]+\/attachments\/[^/]+$/.test(mediaResourceName)) {
-                throw new Error('Invalid attachment resource name. Expected a Google Chat media resource from attachmentDataRef.resourceName.');
+            // Google treats this as an opaque media resource name.
+            // Pass the exact value from attachmentDataRef to media.download;
+            // do not assume a fixed path format.
+            if (!mediaResourceName) {
+                throw new Error('Google Chat did not provide a downloadable media resource name.');
             }
 
             const response = await chat.media.download(
