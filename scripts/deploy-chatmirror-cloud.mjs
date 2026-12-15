@@ -189,7 +189,7 @@ const proxyRoute = `      if (method === "GET" && url.pathname === "/api/proxy/a
           const encodedMedia = mediaResourceName.split("/").map(encodeURIComponent).join("/");
           const mediaUrl = new URL("https://chat.googleapis.com/v1/media/" + encodedMedia);
           mediaUrl.searchParams.set("alt", "media");
-          const mediaHeaders = { Authorization: `Bearer ${accessToken}` };
+          const mediaHeaders = { Authorization: "Bearer " + accessToken };
           const range = request.headers.get("Range");
           if (range && /^bytes=\\d*-\\d*$/.test(range)) mediaHeaders.Range = range;
           const mediaResponse = await fetch(mediaUrl, { headers: mediaHeaders });
