@@ -523,6 +523,8 @@ function updateUnreadIndicator() {
   document.title = total > 0
     ? `(${total > 99 ? '99+' : total}) ChatMirror — Industrial Terminal`
     : 'ChatMirror — Industrial Terminal';
+
+  updateChatHeader();
 }
 
 
@@ -1671,7 +1673,8 @@ function getMessageText(message) {
 function attachmentDownloadUrl(attachment) {
 
   const resourceName =
-    attachment?.attachmentDataRef?.resourceName;
+    attachment?.attachmentDataRef?.resourceName ||
+    attachment?.name;
 
   if (!resourceName) {
     return null;
