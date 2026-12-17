@@ -191,6 +191,22 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 }
 .space-info { min-width: 0; flex: 1; }
 .space-name { color: var(--cm-text) !important; font: 600 14px var(--cm-display) !important; }
+.space-item.has-unread .space-name::after {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 8px;
+  vertical-align: middle;
+  border-radius: 50%;
+  background: #ff354f;
+  box-shadow: 0 0 0 2px rgba(255, 53, 79, .13), 0 0 9px rgba(255, 53, 79, .72);
+  animation: cm-unread-pulse 1.8s ease-in-out infinite;
+}
+@keyframes cm-unread-pulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(255, 53, 79, .12), 0 0 7px rgba(255, 53, 79, .55); }
+  50% { box-shadow: 0 0 0 4px rgba(255, 53, 79, .06), 0 0 12px rgba(255, 53, 79, .85); }
+}
 .space-type { color: var(--cm-muted) !important; font: 10px var(--cm-mono) !important; letter-spacing: .08em; }
 .space-unread-badge {
   background: var(--cm-yellow) !important;

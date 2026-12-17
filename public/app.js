@@ -368,6 +368,33 @@ let hasMoreSpaces = false;
 
 const UNREAD_STORAGE_KEY =
   'chatmirror_unread_counts';
+const SEEN_MESSAGES_STORAGE_KEY = 'chatmirror_seen_incoming_messages';
+let seenIncomingMessageNames = new Set();
+try {
+  const savedSeenMessages = JSON.parse(localStorage.getItem(SEEN_MESSAGES_STORAGE_KEY) || '[]');
+  if (Array.isArray(savedSeenMessages)) {
+    seenIncomingMessageNames = new Set(savedSeenMessages.filter(value => typeof value === 'string'));
+  }
+} catch (error) {
+  console.warn('Could not load incoming-message deduplication state:', error);
+}
+
+function claimIncomingMessage(message) {
+  const messageName = typeof message?.name === 'string' ? message.name : '';
+  if (!messageName) return true;
+  if (seenIncomingMessageNames.has(messageName)) return false;
+  seenIncomingMessageNames.add(messageName);
+  // Keep storage bounded while preventing repeated Pub/Sub/WebSocket deliveries.
+  if (seenIncomingMessageNames.size > 1500) {
+    seenIncomingMessageNames = new Set(Array.from(seenIncomingMessageNames).slice(-1000));
+  }
+  try {
+    localStorage.setItem(SEEN_MESSAGES_STORAGE_KEY, JSON.stringify(Array.from(seenIncomingMessageNames)));
+  } catch (error) {
+    console.warn('Could not persist incoming-message deduplication state:', error);
+  }
+  return true;
+}
 const NICKNAME_STORAGE_KEY = 'chatmirror_space_nicknames';
 let spaceNicknames = {};
 try {
@@ -718,11 +745,16 @@ if (notificationButton) {
   notificationButton.addEventListener('click', enableBrowserNotifications);
 }
 
-document.addEventListener('visibilitychange', () => {
+function syncForegroundUnreadState() {
   updateUnreadIndicator();
-  if (!document.hidden) refreshSelectedSpaceMessages();
-});
-window.addEventListener('focus', updateUnreadIndicator);
+  if (!document.hidden && document.hasFocus()) {
+    if (selectedSpace) clearUnread(selectedSpace.name);
+    refreshSelectedSpaceMessages();
+  }
+}
+
+document.addEventListener('visibilitychange', syncForegroundUnreadState);
+window.addEventListener('focus', syncForegroundUnreadState);
 
 
 loginForm.addEventListener(
@@ -2824,6 +2856,10 @@ function handleLiveEvent(payload) {
 
       return;
     }
+
+    // Pub/Sub delivery and socket reconnects can replay the same event.
+    // Claim the message once before changing unread state or rendering it.
+    if (!claimIncomingMessage(message)) return;
 
     /*
       Current conversation:
