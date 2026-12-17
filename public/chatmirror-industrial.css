@@ -203,6 +203,10 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
   box-shadow: 0 0 0 2px rgba(255, 53, 79, .13), 0 0 9px rgba(255, 53, 79, .72);
   animation: cm-unread-pulse 1.8s ease-in-out infinite;
 }
+.space-item.has-unread .space-name {
+  overflow: visible;
+  text-overflow: clip;
+}
 @keyframes cm-unread-pulse {
   0%, 100% { box-shadow: 0 0 0 2px rgba(255, 53, 79, .12), 0 0 7px rgba(255, 53, 79, .55); }
   50% { box-shadow: 0 0 0 4px rgba(255, 53, 79, .06), 0 0 12px rgba(255, 53, 79, .85); }
