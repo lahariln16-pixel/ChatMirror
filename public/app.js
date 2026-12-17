@@ -265,6 +265,39 @@ createReplyBar();
 
 let spaces = [];
 
+// Persist recent conversation activity locally so a conversation you just
+// messaged stays at the top even when the spaces list is reloaded.
+const SPACE_ACTIVITY_STORAGE_KEY = 'chatmirror_space_activity_v1';
+let spaceActivity = {};
+try {
+  const savedActivity = JSON.parse(localStorage.getItem(SPACE_ACTIVITY_STORAGE_KEY) || '{}');
+  if (savedActivity && typeof savedActivity === 'object' && !Array.isArray(savedActivity)) {
+    spaceActivity = savedActivity;
+  }
+} catch (error) {
+  console.warn('Could not load recent conversation activity:', error);
+}
+
+function bumpSpaceActivity(spaceName) {
+  if (!spaceName) return;
+  spaceActivity[spaceName] = Date.now();
+
+  // Bound local storage growth while retaining the most recently active chats.
+  const entries = Object.entries(spaceActivity)
+    .sort((a, b) => Number(b[1]) - Number(a[1]))
+    .slice(0, 300);
+  spaceActivity = Object.fromEntries(entries);
+
+  try {
+    localStorage.setItem(SPACE_ACTIVITY_STORAGE_KEY, JSON.stringify(spaceActivity));
+  } catch (error) {
+    console.warn('Could not save recent conversation activity:', error);
+  }
+
+  renderSpaces();
+}
+
+
 // Google Chat people profiles, indexed by their resource name.
 const senderProfiles = new Map();
 const spaceMembersCache = new Map();
@@ -1291,9 +1324,15 @@ function renderSpaces() {
             .toLowerCase()
             .includes(query)
       )
-      // Keep conversations with unread messages above read conversations.
-      // The original API order is preserved within each group.
-      .sort((a, b) => Number(getUnreadCount(b.name) > 0) - Number(getUnreadCount(a.name) > 0));
+      // Most recently active conversation first (including chats you just sent).
+      // Unread status breaks ties; original API order is the final fallback.
+      .map((space, index) => ({ space, index }))
+      .sort((a, b) =>
+        (Number(spaceActivity[b.space.name] || 0) - Number(spaceActivity[a.space.name] || 0)) ||
+        (Number(getUnreadCount(b.space.name) > 0) - Number(getUnreadCount(a.space.name) > 0)) ||
+        (a.index - b.index)
+      )
+      .map(entry => entry.space);
 
   if (!filtered.length) {
 
@@ -2717,9 +2756,10 @@ function deleteMessage(
 
 
 function scrollToBottom() {
-
-  messages.scrollTop =
-    messages.scrollHeight;
+  if (!messages) return;
+  requestAnimationFrame(() => {
+    messages.scrollTop = messages.scrollHeight;
+  });
 }
 
 
@@ -2869,6 +2909,9 @@ function handleLiveEvent(payload) {
   if (
     eventType.includes('created')
   ) {
+
+    // Keep the most recently active conversation at the top of the sidebar.
+    bumpSpaceActivity(spaceName);
 
     /*
       Never create an unread notification
@@ -3097,6 +3140,9 @@ async function sendMessage() {
       );
     }
 
+    // Move the recipient to the top immediately after a successful send.
+    bumpSpaceActivity(selectedSpace.name);
+
     messageInput.value = '';
 
     if (file) {
@@ -3107,6 +3153,11 @@ async function sendMessage() {
     clearReply();
 
     autoResize();
+
+    // Make sure the newly sent message is visible even if the user had
+    // scrolled up before composing it.
+    await refreshSelectedSpaceMessages();
+    requestAnimationFrame(scrollToBottom);
 
   } catch (error) {
 
