@@ -1028,7 +1028,11 @@ function connectWebSocket() {
         if (
           payload.type === 'message_created' ||
           payload.type === 'message_updated' ||
-          payload.type === 'message_deleted'
+          payload.type === 'message_deleted' ||
+          payload.message ||
+          payload.data?.message ||
+          payload.event?.message ||
+          payload.data?.event?.message
         ) {
           handleLiveEvent(payload);
           return;
@@ -2790,16 +2794,28 @@ function handleLiveEvent(payload) {
 
   const message =
     payload.message ||
-    payload.data?.message;
+    payload.data?.message ||
+    payload.event?.message ||
+    payload.data?.event?.message ||
+    payload.data?.data?.message;
 
   if (!message) {
     return;
   }
 
-  const eventType =
-    payload.type ||
-    payload.eventType ||
-    '';
+  // Google Chat events may arrive directly or inside one or more
+  // Worker/PubSub envelopes. Inspect every common envelope before
+  // deciding whether this is a message-created event.
+  const eventType = [
+    payload.eventType,
+    payload.type,
+    payload.data?.eventType,
+    payload.data?.type,
+    payload.event?.eventType,
+    payload.event?.type,
+    payload.data?.event?.eventType,
+    payload.data?.event?.type
+  ].filter(Boolean).join(' ').toLowerCase();
 
   /*
     Determine which space this message
