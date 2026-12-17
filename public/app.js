@@ -1267,12 +1267,16 @@ function renderSpaces() {
       .toLowerCase();
 
   const filtered =
-    spaces.filter(
-      space =>
-        getSpaceTitle(space)
-          .toLowerCase()
-          .includes(query)
-    );
+    spaces
+      .filter(
+        space =>
+          getSpaceTitle(space)
+            .toLowerCase()
+            .includes(query)
+      )
+      // Keep conversations with unread messages above read conversations.
+      // The original API order is preserved within each group.
+      .sort((a, b) => Number(getUnreadCount(b.name) > 0) - Number(getUnreadCount(a.name) > 0));
 
   if (!filtered.length) {
 
