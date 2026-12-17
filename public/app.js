@@ -546,10 +546,23 @@ function getUnreadCount(spaceName) {
 function updateUnreadIndicator() {
   const total = Object.values(unreadCounts)
     .reduce((sum, value) => sum + Math.max(0, Number(value) || 0), 0);
+  const visibleCount = total > 99 ? '99+' : String(total);
 
+  // Keep the browser tab title in sync with the same unread total
+  // used by the conversation list.
   document.title = total > 0
-    ? `(${total > 99 ? '99+' : total}) ChatMirror — Industrial Terminal`
-    : 'ChatMirror — Industrial Terminal';
+    ? `(${visibleCount}) Chat Mirror Notifications`
+    : 'Chat Mirror Notifications';
+
+  // Also show a compact unread badge on the tab favicon.
+  const favicon = document.querySelector('link[rel~="icon"]');
+  if (favicon) {
+    const badge = total > 0
+      ? `<circle cx="49" cy="15" r="14" fill="#ef4444" stroke="#111827" stroke-width="3"/><text x="49" y="20" text-anchor="middle" font-family="Arial,sans-serif" font-size="${total > 9 ? 12 : 15}" font-weight="700" fill="#fff">${visibleCount}</text>`
+      : '';
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#111827"/><path d="M14 16h36v27H29l-10 9v-9h-5z" fill="#4285f4"/><circle cx="25" cy="29" r="3" fill="white"/><circle cx="32" cy="29" r="3" fill="white"/><circle cx="39" cy="29" r="3" fill="white"/>${badge}</svg>`;
+    favicon.href = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+  }
 
   updateChatHeader();
 }
