@@ -156,9 +156,27 @@ if (!workerCode.includes(proxyRouteMarker)) {
   throw new Error("Could not find the expected attachment route in the deployed Worker; refusing to deploy.");
 }
 const proxyRouteAlreadyInstalled = workerCode.includes('url.pathname === "/api/proxy/attachment"');
-const patchedWorkerCode = proxyRouteAlreadyInstalled
+let patchedWorkerCode = proxyRouteAlreadyInstalled
   ? workerCode
   : workerCode.replace(proxyRouteMarker, proxyRoute + proxyRouteMarker);
+
+// Preserve the email field returned by Google Chat's Membership User resource.
+// The Worker intentionally serializes a small, safe member profile for the UI.
+const memberMapping = `              name: member.name || null,
+              displayName: member.displayName || null,
+              avatarUrl: member.avatarUrl || null,
+              type: member.type || null`;
+const memberMappingWithEmail = `              name: member.name || null,
+              displayName: member.displayName || null,
+              email: member.email || null,
+              avatarUrl: member.avatarUrl || null,
+              type: member.type || null`;
+if (!patchedWorkerCode.includes("email: member.email || null")) {
+  if (!patchedWorkerCode.includes(memberMapping)) {
+    throw new Error("Could not find the expected Google Chat member mapping; refusing to deploy.");
+  }
+  patchedWorkerCode = patchedWorkerCode.replace(memberMapping, memberMappingWithEmail);
+}
 
 
 const metadata = {
