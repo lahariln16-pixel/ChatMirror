@@ -191,6 +191,16 @@ button:focus-visible, input:focus-visible, textarea:focus-visible {
 }
 .space-info { min-width: 0; flex: 1; }
 .space-name { color: var(--cm-text) !important; font: 600 14px var(--cm-display) !important; }
+.space-email {
+  margin-top: 3px;
+  color: var(--cm-muted);
+  font: 10px var(--cm-mono);
+  letter-spacing: .015em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: .82;
+}
 .space-item.has-unread .space-name::after {
   content: "";
   display: inline-block;
