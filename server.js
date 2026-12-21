@@ -1476,6 +1476,31 @@ server.on('request', async (req, res) => {
             }
         }
 
+        // ---------------- DIRECT MESSAGE MEMBERS ----------------
+
+        if (
+            req.method === 'GET' &&
+            url.pathname.startsWith('/api/chat/spaces/') &&
+            url.pathname.endsWith('/members')
+        ) {
+            const encodedSpaceId = url.pathname
+                .slice('/api/chat/spaces/'.length)
+                .slice(0, -'/members'.length);
+
+            const spaceId = decodeURIComponent(encodedSpaceId);
+            const response = await chat.spaces.members.list({
+                parent: `spaces/${spaceId}`,
+                pageSize: 100
+            });
+
+            const memberships = response.data.memberships || [];
+            return sendJSON(res, 200, {
+                members: memberships.map(membership =>
+                    membership.member || membership
+                )
+            });
+        }
+
         // ---------------- HEALTH ----------------
 
         if (req.method === 'GET' && url.pathname === '/api/health') {
