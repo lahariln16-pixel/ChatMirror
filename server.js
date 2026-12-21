@@ -223,6 +223,13 @@ async function listSpaces(pageToken = null) {
                         person.displayName;
                 }
 
+                // Google Chat includes the other member's email when
+                // the authenticated user has access to their profile.
+                if (person.email) {
+                    space.email =
+                        person.email;
+                }
+
                 if (person.avatarUrl) {
                     space.avatarUrl =
                         person.avatarUrl;
