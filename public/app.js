@@ -323,6 +323,7 @@ function rememberMember(member) {
   const profile = {
     name,
     displayName: member.displayName || member.user?.displayName || '',
+    email: member.email || member.user?.email || member.emailAddress || member.user?.emailAddress || '',
     avatarUrl: member.avatarUrl || member.user?.avatarUrl || ''
   };
   senderProfiles.set(name, profile);
@@ -374,6 +375,13 @@ async function enrichDirectMessageSpaces(spaceList) {
             other.displayName ||
             other.user?.displayName ||
             space.displayName ||
+            '';
+          space.email =
+            other.email ||
+            other.user?.email ||
+            other.emailAddress ||
+            other.user?.emailAddress ||
+            space.email ||
             '';
           space.avatarUrl =
             other.avatarUrl ||
@@ -1408,7 +1416,17 @@ function renderSpaces() {
       'CHAT';
 
     info.appendChild(title);
-    info.appendChild(type);
+
+    // Show the recipient's email when the Chat API provides it.
+    if (space.email) {
+      const email = document.createElement('div');
+      email.className = 'space-email';
+      email.textContent = space.email;
+      email.title = space.email;
+      info.appendChild(email);
+    } else {
+      info.appendChild(type);
+    }
 
     const unreadCount =
       getUnreadCount(space.name);
